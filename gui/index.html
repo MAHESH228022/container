@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MyContainer — Linux Container Simulator</title>
+  <meta name="description" content="Interactive GUI for MyContainer Linux container simulator built in C">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Material+Symbols+Outlined:opsz,wght,FILL@20..48,100..700,0..1" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-icon">⚡</span>
+      <span class="logo-text">MyContainer</span>
+      <span class="logo-version">v2.0</span>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-btn active" data-tab="dashboard" id="nav-dashboard">
+        <span class="material-symbols-outlined">dashboard</span> Dashboard
+      </button>
+      <button class="nav-btn" data-tab="containers" id="nav-containers">
+        <span class="material-symbols-outlined">deployed_code</span> Containers
+      </button>
+      <button class="nav-btn" data-tab="network" id="nav-network">
+        <span class="material-symbols-outlined">hub</span> Network
+      </button>
+      <button class="nav-btn" data-tab="cgroups" id="nav-cgroups">
+        <span class="material-symbols-outlined">memory</span> Cgroups
+      </button>
+      <button class="nav-btn" data-tab="security" id="nav-security">
+        <span class="material-symbols-outlined">shield</span> Security
+      </button>
+      <button class="nav-btn" data-tab="terminal" id="nav-terminal">
+        <span class="material-symbols-outlined">terminal</span> Terminal
+      </button>
+      <button class="nav-btn" data-tab="architecture" id="nav-architecture">
+        <span class="material-symbols-outlined">account_tree</span> Architecture
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="footer-label">Built with C + Linux Syscalls</div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main" id="main">
+    <!-- Dashboard Tab -->
+    <section class="tab-panel active" id="tab-dashboard">
+      <h1 class="page-title">Dashboard</h1>
+      <div class="stats-grid">
+        <div class="stat-card" id="stat-running"><div class="stat-value" id="running-count">0</div><div class="stat-label">Running</div><div class="stat-icon running-glow">●</div></div>
+        <div class="stat-card" id="stat-stopped"><div class="stat-value" id="stopped-count">0</div><div class="stat-label">Stopped</div><div class="stat-icon stopped-glow">●</div></div>
+        <div class="stat-card" id="stat-images"><div class="stat-value" id="image-count">0</div><div class="stat-label">Images</div><div class="stat-icon image-glow">●</div></div>
+        <div class="stat-card" id="stat-networks"><div class="stat-value" id="net-count">0</div><div class="stat-label">Networks</div><div class="stat-icon net-glow">●</div></div>
+      </div>
+      <div class="card">
+        <h2>Container Overview</h2>
+        <table class="data-table" id="dashboard-table">
+          <thead><tr><th>ID</th><th>Name</th><th>Status</th><th>Image</th><th>IP</th><th>Actions</th></tr></thead>
+          <tbody id="dashboard-tbody"></tbody>
+        </table>
+        <p class="empty-state" id="dashboard-empty">No containers yet. Go to <strong>Containers</strong> tab to create one.</p>
+      </div>
+      <div class="card">
+        <h2>Live Resource Usage</h2>
+        <div class="chart-area" id="chart-area">
+          <canvas id="cpu-chart" width="600" height="180"></canvas>
+          <canvas id="mem-chart" width="600" height="180"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Containers Tab -->
+    <section class="tab-panel" id="tab-containers">
+      <h1 class="page-title">Container Management</h1>
+      <div class="card">
+        <h2>Create Container</h2>
+        <form class="form-grid" id="create-form">
+          <div class="form-group"><label for="c-name">Name</label><input type="text" id="c-name" placeholder="my-web-server"></div>
+          <div class="form-group"><label for="c-image">Image</label><select id="c-image"><option value="">-- none --</option><option value="alpine:latest">alpine:latest</option><option value="ubuntu:22.04">ubuntu:22.04</option><option value="nginx:1.25">nginx:1.25</option><option value="node:20-slim">node:20-slim</option></select></div>
+          <div class="form-group"><label for="c-cmd">Command</label><input type="text" id="c-cmd" placeholder="/bin/sh"></div>
+          <div class="form-group"><label for="c-mode">Mode</label><select id="c-mode"><option value="rootless">Rootless</option><option value="privileged">Privileged</option></select></div>
+          <div class="form-group"><label for="c-restart">Restart Policy</label><select id="c-restart"><option value="no">no</option><option value="always">always</option><option value="on-failure">on-failure</option></select></div>
+          <div class="form-group"><label for="c-security">Security Profile</label><select id="c-security"><option value="none">none</option><option value="default">default</option><option value="strict">strict</option></select></div>
+          <div class="form-group"><label for="c-env">Env (KEY=VAL)</label><input type="text" id="c-env" placeholder="NODE_ENV=production"></div>
+          <div class="form-group"><label for="c-volume">Volume (host:container)</label><input type="text" id="c-volume" placeholder="/data:/app/data:rw"></div>
+          <div class="form-group full-width"><button type="submit" class="btn btn-primary" id="btn-create">🚀 Run Container</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Running Containers</h2>
+        <table class="data-table"><thead><tr><th>ID</th><th>Name</th><th>Status</th><th>Image</th><th>Command</th><th>Mode</th><th>IP</th><th>Actions</th></tr></thead><tbody id="containers-tbody"></tbody></table>
+        <p class="empty-state" id="containers-empty">No containers running.</p>
+      </div>
+    </section>
+
+    <!-- Network Tab -->
+    <section class="tab-panel" id="tab-network">
+      <h1 class="page-title">Network Topology</h1>
+      <div class="card">
+        <div class="network-controls">
+          <button class="btn btn-primary" id="btn-net-init">Initialize Network</button>
+          <button class="btn btn-danger" id="btn-net-destroy">Destroy Network</button>
+        </div>
+        <div class="network-info" id="network-info" style="display:none">
+          <div class="info-chip"><strong>Bridge:</strong> <span id="net-bridge-name">mycontainer0</span></div>
+          <div class="info-chip"><strong>Subnet:</strong> <span id="net-subnet">172.18.0.0/24</span></div>
+          <div class="info-chip"><strong>Gateway:</strong> <span id="net-gateway">172.18.0.1</span></div>
+          <div class="info-chip"><strong>IPv6:</strong> <span id="net-ipv6">fd42:18::1</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Network Graph</h2>
+        <div class="network-canvas-wrap"><canvas id="network-canvas" width="800" height="400"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Connect Containers</h2>
+        <div class="connect-row">
+          <select id="connect-src" class="form-select"></select>
+          <span class="connect-arrow">↔</span>
+          <select id="connect-tgt" class="form-select"></select>
+          <button class="btn btn-primary" id="btn-connect">Connect</button>
+          <button class="btn btn-danger" id="btn-disconnect">Disconnect</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cgroups Tab -->
+    <section class="tab-panel" id="tab-cgroups">
+      <h1 class="page-title">Control Groups (cgroups)</h1>
+      <div class="card">
+        <h2>How Cgroups Work in MyContainer</h2>
+        <div class="explainer">
+          <div class="explainer-block">
+            <h3>🔧 cgroups v2 (Unified)</h3>
+            <p>Uses <code>/sys/fs/cgroup/mycontainer/&lt;id&gt;</code> for unified resource control.</p>
+            <ul><li>CPU: <code>cpu.max = 50000 100000</code> → 50% of one core</li><li>Memory: <code>memory.max = 536870912</code> → 512 MB limit</li><li>Swap: <code>memory.swap.max = 0</code> → no swap</li><li>CPUSet: <code>cpuset.cpus</code> → pin to specific cores</li></ul>
+          </div>
+          <div class="explainer-block">
+            <h3>🔧 cgroups v1 (Legacy)</h3>
+            <p>Uses separate hierarchies under <code>/sys/fs/cgroup/{cpu,memory,cpuset}/mycontainer/&lt;id&gt;</code>.</p>
+            <ul><li>CPU: <code>cpu.cfs_quota_us=50000</code>, <code>cpu.cfs_period_us=100000</code></li><li>Memory: <code>memory.limit_in_bytes=536870912</code></li></ul>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Per-Container Resource Limits</h2>
+        <table class="data-table"><thead><tr><th>Container</th><th>CPU Limit</th><th>Memory</th><th>Swap</th><th>CPUSet</th></tr></thead><tbody id="cgroups-tbody"></tbody></table>
+        <p class="empty-state" id="cgroups-empty">No containers to display cgroup limits for.</p>
+      </div>
+      <div class="card">
+        <h2>C Code: <code>setup_cgroups()</code></h2>
+        <pre class="code-block"><code>int setup_cgroups(const char *container_id, pid_t pid, const char *cpuset) {
+    // Auto-detect cgroup version
+    if (file_exists("/sys/fs/cgroup/cgroup.controllers")) {
+        return setup_cgroups_v2(container_id, pid, cpuset);
+    }
+    return setup_cgroups_v1(container_id, pid, cpuset);
+}
+
+// cgroups v2 — write limits to unified hierarchy
+static int setup_cgroups_v2(...) {
+    // Enable controllers: +cpu +memory +cpuset
+    cg_write_text(subtree_control, "+cpu +memory +cpuset");
+    // Set CPU to 50% of one core
+    cg_write_text(cpu_max, "50000 100000");
+    // Set memory limit to 512 MB, no swap
+    cg_write_text(memory_max, "536870912");
+    cg_write_text(swap_max, "0");
+    // Assign process to cgroup
+    cg_write_text(cgroup_procs, pid_str);
+}</code></pre>
+      </div>
+    </section>
+
+    <!-- Security Tab -->
+    <section class="tab-panel" id="tab-security">
+      <h1 class="page-title">Security & Namespaces</h1>
+      <div class="two-col">
+        <div class="card">
+          <h2>Linux Namespaces</h2>
+          <div class="namespace-grid">
+            <div class="ns-card"><div class="ns-flag">CLONE_NEWPID</div><div class="ns-desc">PID Namespace — Isolated process tree, PID 1 inside container</div></div>
+            <div class="ns-card"><div class="ns-flag">CLONE_NEWNET</div><div class="ns-desc">Network Namespace — Own network stack, veth pairs, bridge</div></div>
+            <div class="ns-card"><div class="ns-flag">CLONE_NEWNS</div><div class="ns-desc">Mount Namespace — Isolated mount points, overlay FS</div></div>
+            <div class="ns-card"><div class="ns-flag">CLONE_NEWUTS</div><div class="ns-desc">UTS Namespace — Custom hostname via sethostname()</div></div>
+            <div class="ns-card"><div class="ns-flag">CLONE_NEWIPC</div><div class="ns-desc">IPC Namespace — Isolated shared memory & semaphores</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Seccomp Filtering</h2>
+          <p class="desc-text">Syscall allowlists per container. Applied via <code>seccomp_apply()</code> before exec.</p>
+          <div class="profile-list" id="security-profiles">
+            <div class="profile-item"><strong>none</strong> — No filtering (full syscall access)</div>
+            <div class="profile-item"><strong>default</strong> — Block dangerous syscalls (ptrace, mount, reboot…)</div>
+            <div class="profile-item"><strong>strict</strong> — Minimal allowlist (read, write, exit, mmap…)</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Container Isolation Flow (C Code)</h2>
+        <pre class="code-block"><code>// 1. Clone with namespaces
+int clone_flags = CLONE_NEWUTS | CLONE_NEWNS | CLONE_NEWPID 
+                | CLONE_NEWIPC | CLONE_NEWNET | SIGCHLD;
+pid_t init_pid = clone(container_runtime_main,
+                       stack + STACK_SIZE, clone_flags, &config);
+
+// 2. Inside new namespace: set hostname, mount overlay FS
+sethostname(cfg->container_name, strlen(cfg->container_name));
+setup_rootfs(cfg->rootfs, overlay_lower, overlay_upper, overlay_work);
+
+// 3. Mount volumes, apply env vars
+volume_mount(cfg->volumes, cfg->volume_count, cfg->rootfs);
+env_apply(env_ptrs, cfg->env_count);
+
+// 4. Apply seccomp filter, then exec
+seccomp_apply(cfg->security_profile);
+execl("/bin/sh", "sh", "-lc", cfg->command, NULL);</code></pre>
+      </div>
+    </section>
+
+    <!-- Terminal Tab -->
+    <section class="tab-panel" id="tab-terminal">
+      <h1 class="page-title">Simulated Terminal</h1>
+      <div class="card terminal-card">
+        <div class="terminal" id="terminal">
+          <div class="term-output" id="term-output"><div class="term-line"><span class="term-prompt">$</span> <span class="term-welcome">Welcome to MyContainer CLI Simulator. Type 'help' to see available commands.</span></div></div>
+          <div class="term-input-row">
+            <span class="term-prompt">$</span>
+            <input type="text" class="term-input" id="term-input" placeholder="Type a command..." autofocus>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture Tab -->
+    <section class="tab-panel" id="tab-architecture">
+      <h1 class="page-title">System Architecture</h1>
+      <div class="card">
+        <h2>Source File Map</h2>
+        <div class="file-tree">
+          <div class="tree-node root">src/</div>
+          <div class="tree-node"><span class="file-icon">📄</span> main.c <span class="file-desc">— CLI entry point & command dispatcher</span></div>
+          <div class="tree-node"><span class="file-icon">📄</span> container.c <span class="file-desc">— Container lifecycle (run, stop, exec, rename)</span></div>
+          <div class="tree-node"><span class="file-icon">📄</span> network.c <span class="file-desc">— Bridge networking, veth pairs, iptables NAT</span></div>
+          <div class="tree-node"><span class="file-icon">📄</span> cgroups.c <span class="file-desc">— CPU/memory/cpuset limits (v1 & v2)</span></div>
+          <div class="tree-node"><span class="file-icon">📄</span> security.c <span class="file-desc">— Seccomp BPF syscall filtering</span></div>
+          <div class="tree-node"><span class="file-icon">📄</span> fs.c <span class="file-desc">— Overlay filesystem setup (lower/upper/work)</span></div>
+          <div class="tree-node"><span class="file-icon">📄</span> volume.c <span class="file-desc">— Bind-mount volumes into container rootfs</span></div>
+          <div class="tree-node"><span class="file-icon">📄</span> dns.c <span class="file-desc">— /etc/hosts generation for container DNS</span></div>
+          <div class="tree-node"><span class="file-icon">📄</span> logs.c <span class="file-desc">— Per-container logging (append, tail, follow)</span></div>
+          <div class="tree-node"><span class="file-icon">📄</span> stats.c <span class="file-desc">— CPU/memory stats from cgroup files</span></div>
+          <div class="tree-node"><span class="file-icon">📄</span> health.c <span class="file-desc">— Healthcheck system with retries</span></div>
+          <div class="tree-node"><span class="file-icon">📄</span> checkpoint.c <span class="file-desc">— CRIU checkpoint/restore</span></div>
+          <div class="tree-node"><span class="file-icon">📄</span> commit.c <span class="file-desc">— Container → image snapshots</span></div>
+          <div class="tree-node"><span class="file-icon">📄</span> registry.c <span class="file-desc">— Local image registry (push/pull/build)</span></div>
+          <div class="tree-node"><span class="file-icon">📄</span> stack.c <span class="file-desc">— Multi-container stack orchestration</span></div>
+          <div class="tree-node"><span class="file-icon">📄</span> export.c <span class="file-desc">— Export/import container as tar.gz</span></div>
+          <div class="tree-node"><span class="file-icon">📄</span> utils.c <span class="file-desc">— JSON parser, file I/O, ID generation</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Container Lifecycle Diagram</h2>
+        <div class="lifecycle-diagram" id="lifecycle-diagram">
+          <div class="lc-step"><div class="lc-num">1</div><div class="lc-label">Parse CLI args</div><div class="lc-file">main.c</div></div>
+          <div class="lc-arrow">→</div>
+          <div class="lc-step"><div class="lc-num">2</div><div class="lc-label">Generate ID<br>Create dirs</div><div class="lc-file">container.c</div></div>
+          <div class="lc-arrow">→</div>
+          <div class="lc-step"><div class="lc-num">3</div><div class="lc-label">Extract image<br>Setup overlay</div><div class="lc-file">fs.c / registry.c</div></div>
+          <div class="lc-arrow">→</div>
+          <div class="lc-step"><div class="lc-num">4</div><div class="lc-label">clone() with<br>namespaces</div><div class="lc-file">container.c</div></div>
+          <div class="lc-arrow">→</div>
+          <div class="lc-step"><div class="lc-num">5</div><div class="lc-label">Setup cgroups<br>& network</div><div class="lc-file">cgroups.c / network.c</div></div>
+          <div class="lc-arrow">→</div>
+          <div class="lc-step"><div class="lc-num">6</div><div class="lc-label">chroot, seccomp<br>exec payload</div><div class="lc-file">container.c / security.c</div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
